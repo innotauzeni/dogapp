@@ -208,6 +208,21 @@ class _TrainingEnrolmentScreenState extends State<TrainingEnrolmentScreen> {
     if (go == true) await _run(() => _repo.rawPost('Training/enrollments/${widget.enrollmentId}/extend', {'days': int.tryParse(days.text) ?? 0, 'additionalActivities': acts.text}), 'Training extended.');
   }
 
+  Future<void> _readyForAssessment(Map<String, dynamic> e) async {
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('Start final assessment now?'),
+        content: Text('${s(e['dogName'])} will be moved to "Awaiting final assessment" straight away, before the planned end date (${tDate(e['plannedEndDate'])}).'),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Not yet')),
+          FilledButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('Yes, assess now')),
+        ],
+      ),
+    );
+    if (ok == true) await _run(() => _repo.rawPost('Training/enrollments/${widget.enrollmentId}/ready-for-assessment'), 'Ready for final assessment.');
+  }
+
   Future<void> _cancel() async {
     final reason = TextEditingController();
     final go = await trSheet<bool>(context, title: 'Cancel enrolment', body: (ctx) => Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -457,6 +472,7 @@ class _TrainingEnrolmentScreenState extends State<TrainingEnrolmentScreen> {
           ));
           _refresh();
         }),
+      if (st == 'InTraining' && auth.can('training.assessment.conduct')) fill('Start final assessment now', Icons.assignment_turned_in_rounded, () => _readyForAssessment(e)),
       if (st == 'AwaitingFinalAssessment' && auth.can('training.assessment.conduct'))
         fill('Final assessment', Icons.assignment_turned_in_rounded, () async {
           final ok = await Navigator.of(context).push<bool>(MaterialPageRoute(builder: (_) => TrainingFinalFormScreen(enrollmentId: id, dogName: s(e['dogName']))));

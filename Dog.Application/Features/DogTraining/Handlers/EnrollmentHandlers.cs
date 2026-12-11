@@ -311,6 +311,28 @@ namespace Dog.Application.Features.DogTraining.Handlers
         }
     }
 
+    /// <summary>
+    /// A dog normally moves to "Awaiting final assessment" by itself on its planned end date. When the trainer judges it ready sooner,
+    /// this moves it on straight away so the final assessment (and then approval and the certificate) can be done now.
+    /// </summary>
+    public class ReadyForAssessmentHandler : IRequestHandler<ReadyForAssessmentCommand, ApiResponse<EnrollmentDetailDto>>
+    {
+        private readonly IUnitOfWork _uow;
+        public ReadyForAssessmentHandler(IUnitOfWork uow) => _uow = uow;
+
+        public async Task<ApiResponse<EnrollmentDetailDto>> Handle(ReadyForAssessmentCommand request, CancellationToken ct)
+        {
+            var e = await _uow.Repository<DogTrainingEnrollment>().Table.AsTracking().FirstOrDefaultAsync(x => x.Id == request.EnrollmentId, ct);
+            if (e == null) return ApiResponse<EnrollmentDetailDto>.Fail("Enrolment not found.");
+            if (e.Status == TrainingStatus.AwaitingFinalAssessment) return ApiResponse<EnrollmentDetailDto>.Fail("This dog is already waiting for its final assessment.");
+            if (e.Status != TrainingStatus.InTraining) return ApiResponse<EnrollmentDetailDto>.Fail("Only a dog that is in training can be sent for final assessment.");
+
+            e.Status = TrainingStatus.AwaitingFinalAssessment;
+            await _uow.Repository<DogTrainingEnrollment>().UpdateAsync(e, ct);
+            return ApiResponse<EnrollmentDetailDto>.Ok((await EnrollmentDetailBuilder.BuildAsync(_uow, e.Id, ct))!, "The dog is now waiting for its final assessment.");
+        }
+    }
+
     public class ActivateTrainingHandler : IRequestHandler<ActivateTrainingCommand, ApiResponse<EnrollmentDetailDto>>
     {
         private readonly IUnitOfWork _uow;

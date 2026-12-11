@@ -42,6 +42,8 @@ namespace Dog.Application.Features.DogTraining.Commands
     // Final assessment / certificate
     public record SaveFinalAssessmentCommand(TrainingActor Actor, SaveFinalAssessmentDto Dto) : IRequest<ApiResponse<FinalAssessmentDto>>;
     /// <summary>Training Manager extends training after a failed / "requires additional training" assessment.</summary>
+    /// <summary>The dog is ready to be assessed now, before its planned end date.</summary>
+    public record ReadyForAssessmentCommand(TrainingActor Actor, int EnrollmentId) : IRequest<ApiResponse<EnrollmentDetailDto>>;
     public record ExtendTrainingCommand(TrainingActor Actor, int EnrollmentId, int ExtensionDays, string? AdditionalActivities) : IRequest<ApiResponse<EnrollmentDetailDto>>;
     public record ApproveFinalAssessmentCommand(TrainingActor Actor, ApproveAssessmentDto Dto) : IRequest<ApiResponse<FinalAssessmentDto>>;
     public record IssueTrainingCertificateCommand(TrainingActor Actor, int AssessmentId) : IRequest<ApiResponse<TrainingCertificateDto>>;

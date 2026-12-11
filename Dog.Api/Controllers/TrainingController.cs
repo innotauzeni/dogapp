@@ -260,6 +260,11 @@ namespace Dog.Api.Controllers
             return Ok(await _mediator.Send(new ActivateTrainingCommand(await ActorAsync(null, ct), dto), ct));
         }
 
+        [HttpPost("enrollments/{id:int}/ready-for-assessment")]
+        [HasPermission("training.assessment.conduct")]
+        public async Task<IActionResult> ReadyForAssessment(int id, CancellationToken ct)
+            => Ok(await _mediator.Send(new ReadyForAssessmentCommand(await ActorAsync(null, ct), id), ct));
+
         [HttpPost("enrollments/{id:int}/extend")]
         [HasPermission("training.assessment.approve")]
         public async Task<IActionResult> Extend(int id, [FromBody] ExtendRequest body, CancellationToken ct)

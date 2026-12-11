@@ -78,6 +78,7 @@
         if (E.canActivate && T.can('training.handler.assign')) a.push('<button class="tr-btn btn-success-t" id="aAct"><i class="bi bi-play-fill"></i> Activate training</button>');
         if ((s === 'InTraining' || s === 'AwaitingFinalAssessment') && T.canAny('training.log.record', 'training.log.view')) a.push('<a class="tr-btn btn-primary-t" href="/Training/Log/' + id + '"><i class="bi bi-journal-plus"></i> Log today\'s training</a>');
         if (s === 'AwaitingFinalAssessment' && T.can('training.assessment.conduct')) a.push('<a class="tr-btn btn-primary-t" href="/Training/FinalAssessment?enrollmentId=' + id + '"><i class="bi bi-clipboard2-pulse-fill"></i> Final assessment</a>');
+        if (s === 'InTraining' && T.can('training.assessment.conduct')) a.push('<button class="tr-btn btn-primary-t" id="aReady"><i class="bi bi-clipboard2-pulse-fill"></i> Start final assessment now</button>');
         if ((s === 'AwaitingFinalAssessment' || s === 'InTraining') && T.can('training.assessment.approve')) a.push('<button class="tr-btn btn-ghost-t" id="aExt"><i class="bi bi-arrow-repeat"></i> Extend training</button>');
         if (s === 'AwaitingApproval' && T.can('training.assessment.approve')) a.push('<a class="tr-btn btn-warn-t" href="/Training/FinalAssessments?status=Pending"><i class="bi bi-patch-check"></i> Review &amp; approve</a>');
         if (s === 'Completed') {
@@ -122,6 +123,12 @@
         if ($('aHandler')) $('aHandler').onclick = openHandlers;
         if ($('aAct')) $('aAct').onclick = function () { actDate.value = T.isoDate(); actNote.textContent = 'Runs for ' + E.durationDays + ' days. Weekly plans are copied from the "' + E.programmeName + '" programme for this dog.'; T.open('mAct'); };
         if ($('aExt')) $('aExt').onclick = function () { T.open('mExt'); };
+        if ($('aReady')) $('aReady').onclick = async function () {
+            var left = E.plannedEndDate ? Math.ceil((new Date(E.plannedEndDate) - new Date(new Date().toDateString())) / 86400000) : 0;
+            if (!confirm('Send ' + E.dogName + ' for its final assessment now' + (left > 0 ? ' (' + left + ' day(s) of the programme are still left)' : '') + '?')) return;
+            T.busy($('aReady'), true, 'Moving…'); var r = await T.api('POST', 'enrollments/' + ID + '/ready-for-assessment', {}); T.busy($('aReady'), false);
+            if (r.success) { T.toast(r.message); location.href = '/Training/FinalAssessment?enrollmentId=' + ID; } else T.toast(r.message || 'Could not move this dog on.', 'error');
+        };
         if ($('aCancel')) $('aCancel').onclick = function () { T.open('mCancel'); };
         if ($('aCert')) $('aCert').onclick = async function () {
             var fa = E.finalAssessments.filter(function (f) { return f.approvalStatus === 'Approved'; })[0];
